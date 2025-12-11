@@ -1,0 +1,17 @@
+We are FDVhuset, a Facility managment system company.
+
+We would like a mini game on our website, when our website is down for maintainance.
+
+Create a javascript webbrowser minigame where you are a building manager that has some tasks to fix buildings where alarms go off, elevators stop, doors wont open, etc. Use construction-worker emoji for our games hero. Make him move with arrow keys or AWSD and lets use SPACE for action button.
+
+Make it slightly hard with timers to fix the things.
+
+I also want scoreboard where you enter your name in the end.
+
+In the root folder is our logo, fdvhuset.svg. Use this, and base our design on that.
+
+Make the game visually pleasing and it should be responsive and look good on both mobile and larger screens.
+
+Use chrome MCP to test and verify it works and is bug free.
+
+Make the game code in a subfolder called codex-fdv-game.

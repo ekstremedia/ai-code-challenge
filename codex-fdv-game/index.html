@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FDVhuset Maintenance Mini-Game</title>
+  <style>
+    :root {
+      --fdv-blue: #037acf;
+      --fdv-dark: #1d1d1b;
+      --panel: #0b1e2f;
+      --panel-2: #0f2c45;
+      --glow: #57b5ff;
+      --success: #4ade80;
+      --warning: #facc15;
+      --danger: #f87171;
+      --cols: 10;
+      --rows: 8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', 'SF Pro Text', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(3,122,207,0.15), transparent 35%), radial-gradient(circle at 80% 0%, rgba(3,122,207,0.12), transparent 45%), linear-gradient(135deg, #0b1826, #09121d 55%, #08101a);
+      color: #f3f6fb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #app {
+      width: min(1200px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      background: rgba(11, 30, 47, 0.9);
+      border: 1px solid rgba(87, 181, 255, 0.35);
+      border-radius: 16px;
+      box-shadow: 0 12px 45px rgba(0,0,0,0.35), 0 0 24px rgba(87, 181, 255, 0.18);
+      backdrop-filter: blur(6px);
+    }
+
+    header img {
+      width: 120px;
+      height: auto;
+    }
+
+    .title-wrap {
+      flex: 1;
+    }
+    .title {
+      font-weight: 700;
+      font-size: clamp(20px, 3vw, 28px);
+      letter-spacing: 0.4px;
+    }
+    .subtitle {
+      margin-top: 4px;
+      color: #d1e7ff;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .panel {
+      background: linear-gradient(140deg, rgba(11, 30, 47, 0.92), rgba(9, 24, 38, 0.95));
+      border: 1px solid rgba(87, 181, 255, 0.25);
+      border-radius: 16px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.32), 0 0 18px rgba(87, 181, 255, 0.12);
+      padding: clamp(10px, 3vw, 16px);
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: rgba(15, 44, 69, 0.9);
+      border: 1px solid rgba(87, 181, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #e9f2ff;
+    }
+    .stat-card strong { color: var(--fdv-blue); }
+
+    .board-wrap {
+      position: relative;
+      padding: clamp(10px, 3vw, 16px);
+      background: radial-gradient(circle at 20% 20%, rgba(87, 181, 255, 0.08), transparent 40%), #0a1a28;
+      border: 1px solid rgba(87, 181, 255, 0.18);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .board {
+      position: relative;
+      width: 100%;
+      aspect-ratio: calc(var(--cols) / var(--rows));
+      background:
+        linear-gradient(180deg, rgba(5, 16, 25, 0.65), rgba(7, 19, 30, 0.92)),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 54px);
+      border-radius: 14px;
+      border: 2px solid rgba(87, 181, 255, 0.35);
+      box-shadow:
+        inset 0 0 30px rgba(0,0,0,0.45),
+        0 20px 40px rgba(0,0,0,0.35);
+      overflow: hidden;
+    }
+
+    .board::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 2px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(3, 122, 207, 0.2);
+    }
+
+    .board::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, transparent 47%, rgba(255,255,255,0.04) 49%, rgba(255,255,255,0.05) 51%, transparent 53%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 48px);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .window-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(87,181,255,0.12), transparent 25%),
+        radial-gradient(circle at 80% 40%, rgba(87,181,255,0.09), transparent 22%),
+        radial-gradient(circle at 50% 70%, rgba(3,122,207,0.12), transparent 26%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .floor-labels {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .floor-labels span {
+      background: rgba(11, 30, 47, 0.7);
+      border: 1px solid rgba(87, 181, 255, 0.25);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #cfe7ff;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.25);
+    }
+
+    .elevator {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 48%;
+      width: 4%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border-left: 1px solid rgba(255,255,255,0.08);
+      border-right: 1px solid rgba(255,255,255,0.08);
+      filter: drop-shadow(0 0 8px rgba(87,181,255,0.25));
+      pointer-events: none;
+    }
+
+    .entity {
+      position: absolute;
+      width: calc(100% / var(--cols));
+      height: calc(100% / var(--rows));
+      display: grid;
+      place-items: center;
+      transition: transform 80ms linear;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .hero {
+      font-size: clamp(24px, 5vw, 34px);
+      filter: drop-shadow(0 4px 10px rgba(3, 122, 207, 0.45));
+    }
+
+    .task {
+      font-size: clamp(20px, 4vw, 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bubble {
+      background: rgba(11, 30, 47, 0.85);
+      border: 1px solid rgba(87, 181, 255, 0.25);
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: #d6e8ff;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+
+    .timer {
+      width: 70px;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .timer .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--success), var(--warning), var(--danger));
+      transition: width 120ms linear;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 10, 16, 0.82);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+    }
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .overlay-card {
+      background: linear-gradient(145deg, rgba(11, 30, 47, 0.96), rgba(8, 18, 26, 0.92));
+      border: 1px solid rgba(87, 181, 255, 0.35);
+      border-radius: 18px;
+      padding: clamp(18px, 4vw, 24px);
+      width: min(440px, 92vw);
+      box-shadow: 0 18px 55px rgba(0,0,0,0.4), 0 0 30px rgba(87, 181, 255, 0.2);
+      text-align: center;
+    }
+    .overlay h2 { margin: 0 0 8px; }
+    .overlay p { color: #d0e4ff; }
+
+    button {
+      background: linear-gradient(90deg, var(--fdv-blue), #2d9ef7);
+      color: #f6fbff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(3, 122, 207, 0.4);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    button:active { transform: translateY(1px); box-shadow: 0 5px 12px rgba(3,122,207,0.4); }
+
+    .scores {
+      margin-top: 12px;
+      text-align: left;
+      background: rgba(11, 30, 47, 0.8);
+      border-radius: 12px;
+      border: 1px solid rgba(87, 181, 255, 0.2);
+      padding: 10px;
+      color: #d6e8ff;
+    }
+    .scores h4 { margin: 0 0 6px; }
+    .scores ul { padding-left: 18px; margin: 0; }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .controls-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: #c7ddff;
+      font-size: 13px;
+    }
+    .pill {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .touch-controls {
+      display: none;
+      grid-template-columns: 60px 60px 60px;
+      grid-template-rows: repeat(3, 60px);
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .touch-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(87, 181, 255, 0.28);
+      border-radius: 14px;
+      color: #e4f0ff;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .touch-btn.action {
+      grid-column: 1 / -1;
+      height: 60px;
+    }
+
+    @media (max-width: 800px) {
+      body { padding: 12px; }
+      header { flex-direction: column; align-items: flex-start; }
+      .hud { flex-direction: column; align-items: flex-start; }
+      .touch-controls { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <img src="../fdvhuset.svg" alt="FDVhuset logo">
+      <div class="title-wrap">
+        <div class="title">FDVhuset Maintenance Challenge</div>
+        <div class="subtitle">Keep the facility humming while we're under maintenance. Fix alarms fast!</div>
+      </div>
+    </header>
+
+    <div class="panel">
+      <div class="hud">
+        <div class="status">
+          <div class="stat-card"><span>Time</span><strong id="time">75s</strong></div>
+          <div class="stat-card"><span>Score</span><strong id="score">0</strong></div>
+          <div class="stat-card"><span>Strikes</span><strong id="strikes">0 / 3</strong></div>
+        </div>
+        <div class="controls-legend">
+          <span class="pill">Move: ← → ↑ ↓ / WASD</span>
+          <span class="pill">Action: SPACE</span>
+          <span class="pill">Mobile: Tap pads</span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="Game board">
+          <div class="window-glow"></div>
+          <div class="elevator"></div>
+          <div class="floor-labels" id="floorLabels"></div>
+        </div>
+
+        <div class="overlay visible" id="startOverlay">
+          <div class="overlay-card">
+            <h2>Shift is starting</h2>
+            <p>You're the on-call building manager 🦺. Alarms, elevators, and doors will misbehave. Sprint over and hold SPACE (or tap Action) to patch things before their timers expire.</p>
+            <button id="startBtn">Start Fixing</button>
+            <div class="scores" id="preScores">
+              <h4>Latest Scores</h4>
+              <ul id="preScoreList"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay" id="gameOver">
+          <div class="overlay-card">
+            <h2>Shift complete</h2>
+            <p id="finalText"></p>
+            <div style="display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; justify-content:center;">
+              <input id="playerName" type="text" maxlength="12" placeholder="Your name" style="padding:10px;border-radius:12px;border:1px solid rgba(87,181,255,0.35);background:rgba(11,30,47,0.8);color:#e8f3ff;flex:1;min-width:140px;">
+              <button id="saveScore">Save score</button>
+            </div>
+            <div class="scores">
+              <h4>Scoreboard</h4>
+              <ul id="scoreList"></ul>
+            </div>
+            <button id="restart">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch-controls" id="touchControls">
+        <div></div>
+        <div class="touch-btn" data-dir="up">↑</div>
+        <div></div>
+        <div class="touch-btn" data-dir="left">←</div>
+        <div class="touch-btn" data-dir="down">↓</div>
+        <div class="touch-btn" data-dir="right">→</div>
+        <div class="touch-btn action" data-action="true">ACTION</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const floorLabelsEl = document.getElementById('floorLabels');
+    const timeEl = document.getElementById('time');
+    const scoreEl = document.getElementById('score');
+    const strikesEl = document.getElementById('strikes');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOver = document.getElementById('gameOver');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restart');
+    const saveScoreBtn = document.getElementById('saveScore');
+    const finalText = document.getElementById('finalText');
+    const scoreList = document.getElementById('scoreList');
+    const preScoreList = document.getElementById('preScoreList');
+    const playerNameInput = document.getElementById('playerName');
+    const touchControls = document.getElementById('touchControls');
+
+    const grid = { cols: 10, rows: 8 };
+    document.documentElement.style.setProperty('--cols', grid.cols);
+    document.documentElement.style.setProperty('--rows', grid.rows);
+
+    const hero = { x: 4, y: 4 };
+    const tasks = [];
+    const types = [
+      { label: 'Alarm', emoji: '🚨', time: 8, points: 120 },
+      { label: 'Elevator', emoji: '🛗', time: 9, points: 150 },
+      { label: 'Door', emoji: '🚪', time: 7, points: 100 },
+      { label: 'HVAC', emoji: '❄️', time: 8.5, points: 130 },
+    ];
+
+    let pressed = { up: false, down: false, left: false, right: false, action: false };
+    let lastTick = null;
+    let loop;
+    let spawnLoop;
+    let moveLoop;
+
+    const state = {
+      timeLeft: 75,
+      score: 0,
+      strikes: 0,
+      playing: false,
+      fixingTaskId: null,
+    };
+
+    function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+    function buildFloors() {
+      floorLabelsEl.innerHTML = '';
+      for (let i = grid.rows; i >= 1; i--) {
+        const floor = document.createElement('span');
+        floor.textContent = `Floor ${i}`;
+        floorLabelsEl.appendChild(floor);
+      }
+    }
+
+    function spawnTask() {
+      const freeCells = [];
+      for (let y = 0; y < grid.rows; y++) {
+        for (let x = 0; x < grid.cols; x++) {
+          const occupied = tasks.some(t => t.x === x && t.y === y) || (hero.x === x && hero.y === y);
+          if (!occupied) freeCells.push({ x, y });
+        }
+      }
+      if (!freeCells.length) return;
+      const cell = freeCells[Math.floor(Math.random() * freeCells.length)];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const deadline = Date.now() + type.time * 1000;
+      tasks.push({
+        id: crypto.randomUUID(),
+        ...cell,
+        type,
+        deadline,
+        progress: 0,
+        required: 1.1, // seconds holding action
+      });
+    }
+
+    function resetGame() {
+      state.timeLeft = 75;
+      state.score = 0;
+      state.strikes = 0;
+      state.playing = true;
+      tasks.splice(0, tasks.length);
+      hero.x = Math.floor(grid.cols / 2);
+      hero.y = Math.floor(grid.rows / 2);
+      startOverlay.classList.remove('visible');
+      gameOver.classList.remove('visible');
+      lastTick = performance.now();
+      spawnTask();
+      spawnTask();
+      clearIntervals();
+      loop = setInterval(gameTick, 100);
+      spawnLoop = setInterval(() => spawnTask(), 2800);
+      moveLoop = setInterval(handleMovement, 150);
+      render();
+    }
+
+    function clearIntervals() {
+      clearInterval(loop);
+      clearInterval(spawnLoop);
+      clearInterval(moveLoop);
+    }
+
+    function handleMovement() {
+      if (!state.playing) return;
+      if (pressed.up) hero.y -= 1;
+      if (pressed.down) hero.y += 1;
+      if (pressed.left) hero.x -= 1;
+      if (pressed.right) hero.x += 1;
+      hero.x = clamp(hero.x, 0, grid.cols - 1);
+      hero.y = clamp(hero.y, 0, grid.rows - 1);
+      render();
+    }
+
+    function updateTaskProgress(dt) {
+      if (!pressed.action) {
+        state.fixingTaskId = null;
+        tasks.forEach(t => t.progress = 0);
+        return;
+      }
+      const task = tasks.find(t => Math.abs(t.x - hero.x) + Math.abs(t.y - hero.y) === 0);
+      if (!task) {
+        state.fixingTaskId = null;
+        tasks.forEach(t => t.progress = 0);
+        return;
+      }
+      state.fixingTaskId = task.id;
+      task.progress += dt;
+      if (task.progress >= task.required) {
+        state.score += task.type.points;
+        const idx = tasks.findIndex(t => t.id === task.id);
+        tasks.splice(idx, 1);
+        state.fixingTaskId = null;
+        taskCompletePulse();
+      }
+    }
+
+    function taskCompletePulse() {
+      boardEl.animate([
+        { boxShadow: '0 0 0 rgba(87, 181, 255, 0.2)' },
+        { boxShadow: '0 0 20px rgba(87, 181, 255, 0.55)' },
+        { boxShadow: '0 0 0 rgba(87, 181, 255, 0.2)' },
+      ], { duration: 320, easing: 'ease-out' });
+    }
+
+    function gameTick() {
+      const now = performance.now();
+      const dt = (now - lastTick) / 1000;
+      lastTick = now;
+      if (!state.playing) return;
+
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      updateTaskProgress(dt);
+
+      // expire tasks
+      const nowMs = Date.now();
+      for (let i = tasks.length - 1; i >= 0; i--) {
+        const t = tasks[i];
+        if (t.deadline <= nowMs) {
+          tasks.splice(i, 1);
+          state.strikes += 1;
+        }
+      }
+
+      if (state.strikes >= 3 || state.timeLeft <= 0) {
+        endGame();
+        return;
+      }
+
+      render();
+    }
+
+    function endGame() {
+      state.playing = false;
+      clearIntervals();
+      finalText.textContent = `Repairs finished with ${state.score} points and ${state.strikes} strikes. Log your shift below.`;
+      playerNameInput.value = '';
+      renderScores();
+      gameOver.classList.add('visible');
+    }
+
+    function renderScores() {
+      const scores = getScores();
+      scoreList.innerHTML = '';
+      preScoreList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      scores.forEach((s, i) => {
+        const li = document.createElement('li');
+        li.textContent = `${i + 1}. ${s.name} — ${s.score} pts`;
+        frag.appendChild(li);
+      });
+      scoreList.appendChild(frag.cloneNode(true));
+      preScoreList.appendChild(frag);
+      if (!scores.length) {
+        scoreList.innerHTML = '<li>Be the first to make the board</li>';
+        preScoreList.innerHTML = '<li>No scores yet</li>';
+      }
+    }
+
+    function render() {
+      timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+      scoreEl.textContent = state.score;
+      strikesEl.textContent = `${state.strikes} / 3`;
+      boardEl.querySelectorAll('.entity').forEach(el => el.remove());
+
+      const heroEl = document.createElement('div');
+      heroEl.className = 'entity hero';
+      heroEl.textContent = '👷‍♂️';
+      positionEntity(heroEl, hero.x, hero.y);
+      boardEl.appendChild(heroEl);
+
+      tasks.forEach(task => {
+        const taskEl = document.createElement('div');
+        taskEl.className = 'entity task';
+        const emoji = document.createElement('div');
+        emoji.textContent = task.type.emoji;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = task.type.label;
+        const timer = document.createElement('div');
+        timer.className = 'timer';
+        const remaining = Math.max(0, task.deadline - Date.now());
+        const pct = clamp(remaining / (task.type.time * 1000), 0, 1) * 100;
+        const fill = document.createElement('div');
+        fill.className = 'fill';
+        fill.style.width = `${pct}%`;
+        if (task.id === state.fixingTaskId) {
+          const progressPct = clamp(task.progress / task.required, 0, 1) * 100;
+          fill.style.boxShadow = `0 0 14px rgba(87,181,255,0.6)`;
+          fill.style.width = `${progressPct}%`;
+          fill.style.background = `linear-gradient(90deg, #4ade80, #a3e635)`;
+        }
+        timer.appendChild(fill);
+        taskEl.append(emoji, bubble, timer);
+        positionEntity(taskEl, task.x, task.y);
+        boardEl.appendChild(taskEl);
+      });
+    }
+
+    function positionEntity(el, x, y) {
+      el.style.left = `${(x / grid.cols) * 100}%`;
+      el.style.top = `${(y / grid.rows) * 100}%`;
+      el.style.transform = 'translate(0, 0)';
+    }
+
+    function getScores() {
+      const raw = localStorage.getItem('fdv_scores');
+      if (!raw) return [];
+      try {
+        return JSON.parse(raw) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScore(name, score) {
+      if (!name) return;
+      const scores = getScores();
+      scores.push({ name, score });
+      scores.sort((a, b) => b.score - a.score);
+      const top = scores.slice(0, 5);
+      localStorage.setItem('fdv_scores', JSON.stringify(top));
+      renderScores();
+    }
+
+    function attachKeyboard() {
+      const updateKey = (key, down) => {
+        switch (key) {
+          case 'ArrowUp':
+          case 'w':
+          case 'W':
+            pressed.up = down; break;
+          case 'ArrowDown':
+          case 's':
+          case 'S':
+            pressed.down = down; break;
+          case 'ArrowLeft':
+          case 'a':
+          case 'A':
+            pressed.left = down; break;
+          case 'ArrowRight':
+          case 'd':
+          case 'D':
+            pressed.right = down; break;
+          case ' ':
+          case 'Spacebar':
+            pressed.action = down; break;
+        }
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+        updateKey(e.key, true);
+      });
+      window.addEventListener('keyup', (e) => updateKey(e.key, false));
+    }
+
+    function attachTouchControls() {
+      touchControls.addEventListener('pointerdown', (e) => {
+        const dir = e.target.getAttribute('data-dir');
+        if (dir) {
+          pressed[dir] = true;
+          return;
+        }
+        if (e.target.getAttribute('data-action')) pressed.action = true;
+      });
+      window.addEventListener('pointerup', () => {
+        pressed = { up: false, down: false, left: false, right: false, action: false };
+      });
+    }
+
+    startBtn.addEventListener('click', resetGame);
+    restartBtn.addEventListener('click', resetGame);
+    saveScoreBtn.addEventListener('click', () => {
+      saveScore(playerNameInput.value.trim() || 'Anon', state.score);
+    });
+
+    attachKeyboard();
+    attachTouchControls();
+    buildFloors();
+    renderScores();
+  </script>
+</body>
+</html>
